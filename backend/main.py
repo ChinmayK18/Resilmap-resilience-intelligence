@@ -42,8 +42,17 @@ if APP_ENV == "production" and not os.getenv("DATABASE_URL"):
     raise RuntimeError("Set DATABASE_URL to the managed PostgreSQL database in production.")
 if APP_ENV == "production" and len(SECRET_KEY) < 32:
     raise RuntimeError("Set SECRET_KEY to a random value of at least 32 characters in production.")
+# Deployed Vercel frontend is always allowed, even if FRONTEND_URL is unset on Render.
+DEFAULT_PROD_ORIGIN = "https://resilmap-resilience-intelligence.vercel.app"
+# Optional: comma-separated extra origins, e.g. CORS_ORIGINS="https://a.com,https://b.com"
+EXTRA_ORIGINS = [o.strip().rstrip("/") for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
+# Optional: regex for Vercel preview URLs, e.g. CORS_ORIGIN_REGEX="https://resilmap-.*\\.vercel\\.app"
+CORS_ORIGIN_REGEX = os.getenv("CORS_ORIGIN_REGEX") or None
+
 ALLOWED_ORIGINS = list(dict.fromkeys([
     FRONTEND_URL,
+    DEFAULT_PROD_ORIGIN,
+    *EXTRA_ORIGINS,
     *(["http://localhost:5173", "http://127.0.0.1:5173"] if APP_ENV != "production" else []),
 ]))
 app = FastAPI(
@@ -57,6 +66,7 @@ app.state.allowed_origins = ALLOWED_ORIGINS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
+    allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_methods=["*"],
     allow_headers=["*"],
     allow_credentials=True,
