@@ -1,60 +1,22 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { authLogin, authLogout, authMe, authRegister } from '../services/api.js';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 const AuthContext = createContext(null);
+const DEMO_USER = { id: 'demo-user', full_name: 'ResilMap Demo', email: 'demo@resilmap.local' };
 
+// Temporary frontend-only demo access. No credentials or backend auth requests are used.
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [status, setStatus] = useState('checking');
-  const [csrfToken, setCsrfToken] = useState('');
-
-  const restore = useCallback(async (signal) => {
-    try {
-      const result = await authMe({ signal });
-      setUser(result.user);
-      setCsrfToken(result.csrf_token || '');
-      setStatus('ready');
-      return result.user;
-    } catch (error) {
-      if (error.name !== 'AbortError') {
-        setUser(null);
-        setCsrfToken('');
-        setStatus('ready');
-      }
-      return null;
-    }
+  const login = useCallback(async () => {
+    setUser(DEMO_USER);
+    return DEMO_USER;
   }, []);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    restore(controller.signal);
-    return () => controller.abort();
-  }, [restore]);
-
-  const login = useCallback(async (credentials) => {
-    const result = await authLogin(credentials);
-    setUser(result.user);
-    setCsrfToken(result.csrf_token || '');
-    return result.user;
+  const register = useCallback(async () => {
+    setUser(DEMO_USER);
+    return DEMO_USER;
   }, []);
-
-  const register = useCallback(async (details) => {
-    const result = await authRegister(details);
-    setUser(result.user);
-    setCsrfToken(result.csrf_token || '');
-    return result.user;
-  }, []);
-
-  const logout = useCallback(async () => {
-    try {
-      await authLogout(csrfToken);
-    } finally {
-      setUser(null);
-      setCsrfToken('');
-    }
-  }, [csrfToken]);
-
-  const value = useMemo(() => ({ user, status, login, register, logout, restore }), [user, status, login, register, logout, restore]);
+  const logout = useCallback(async () => setUser(null), []);
+  const restore = useCallback(async () => null, []);
+  const value = useMemo(() => ({ user, status: 'ready', login, register, logout, restore }), [user, login, register, logout, restore]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

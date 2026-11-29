@@ -29,25 +29,14 @@ function PasswordInput({ label, name = 'password', autoComplete, value, onChange
 
 export function LoginPage() {
   const { login } = useAuth();
-  const [error, setError] = useState(new URLSearchParams(window.location.hash.split('?')[1] || '').get('auth_error'));
-  const [busy, setBusy] = useState(false);
-  const [password, setPassword] = useState('');
-  const errorText = error === 'google' ? 'Google sign-in could not be completed. Please try again.' : error === 'google_unconfigured' ? 'Google sign-in is not configured on this server yet.' : error === 'account_exists' ? 'An account already uses this email. Sign in with that account; Google account linking is not enabled.' : error;
-  async function submit(event) {
-    event.preventDefault(); setError(''); setBusy(true);
-    const data = new FormData(event.currentTarget);
-    try { await login({ email: data.get('email'), password, remember_me: data.get('remember_me') === 'on' }); window.location.hash = 'dashboard'; }
-    catch (cause) { setError(cause.message); }
-    finally { setBusy(false); }
+  function enterDemo() {
+    login();
+    window.location.hash = 'dashboard';
   }
-  return <AuthCard icon={ShieldCheck} eyebrow="SECURE WORKSPACE" title="Welcome back" footer={<>New to ResilMap? <a href="#register">Create an account</a></>}>
-    <p className="auth-intro">Sign in to explore infrastructure risk and resilience insights.</p><Message>{errorText}</Message>
-    <form onSubmit={submit}>
-      <label>Email address<input type="email" name="email" autoComplete="email" placeholder="you@example.com" required maxLength={320}/></label>
-      <PasswordInput label="Password" autoComplete="current-password" required minLength={1} value={password} onChange={(event) => setPassword(event.target.value)}/>
-      <div className="auth-form-options"><label className="auth-checkbox"><input type="checkbox" name="remember_me"/> Remember me</label><a href="#forgot-password">Forgot password?</a></div>
-      <button className="welcome-primary auth-submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={17}/></button>
-    </form><div className="auth-divider"><span>or</span></div><GoogleButton/>
+  return <AuthCard icon={ShieldCheck} eyebrow="DEMO WORKSPACE" title="Explore ResilMap" footer={<a href="#welcome">Back to home</a>}>
+    <p className="auth-intro">Enter the interactive demo and explore infrastructure risk and resilience insights. No account or password required.</p>
+    <button type="button" className="welcome-primary auth-submit" onClick={enterDemo}>Continue to demo <ArrowRight size={17}/></button>
+    <p className="demo-login-note">Demo access is temporary and does not create an account.</p>
   </AuthCard>;
 }
 
